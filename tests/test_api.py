@@ -40,6 +40,8 @@ class FakeResponse:
         return None
 
     async def json(self, content_type=None):
+        if isinstance(self.payload, BaseException):
+            raise self.payload
         return self.payload
 
 
@@ -128,6 +130,14 @@ class AtHomeClientTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([zone.temperature_step for zone in zones[1:]], [1.0] * 3)
         self.assertNotIn(90, client.zones)
         self.assertEqual(len(session.requests), 3)
+        system_request = session.requests[-1]
+        self.assertEqual(system_request["json"], {})
+        self.assertNotIn("data", system_request)
+        self.assertTrue(
+            system_request["headers"]["Content-Type"].startswith(
+                "application/x-www-form-urlencoded"
+            )
+        )
 
     async def test_discovery_rejects_missing_duplicate_or_shared_ids(self):
         missing = deepcopy(fixture("system.json"))
@@ -237,11 +247,11 @@ class AtHomeClientTest(unittest.IsolatedAsyncioTestCase):
             if request["url"].endswith("/components")
         ]
         self.assertEqual(
-            [request["data"]["zoneID"] for request in detail_requests],
+            [request["json"]["zoneID"] for request in detail_requests],
             [1, 2, 3, 4],
         )
         self.assertTrue(
-            all(request["data"]["typeID"] == 2 for request in detail_requests)
+            all(request["json"]["typeID"] == 2 for request in detail_requests)
         )
         self.assertTrue(
             all(
@@ -251,7 +261,11 @@ class AtHomeClientTest(unittest.IsolatedAsyncioTestCase):
                 for request in detail_requests
             )
         )
-        self.assertNotIn(90, [request["data"]["zoneID"] for request in detail_requests])
+        self.assertTrue(all("data" not in request for request in detail_requests))
+        self.assertNotIn(
+            90,
+            [request["json"]["zoneID"] for request in detail_requests],
+        )
 
     async def test_temperature_steps_and_payloads(self):
         client, session, _, zones = await self.prepare(
@@ -268,13 +282,13 @@ class AtHomeClientTest(unittest.IsolatedAsyncioTestCase):
         await client.async_set_temperature(zones[1], whole_step_state, 22)
 
         writes = [request for request in session.requests if request["method"] == "PUT"]
-        self.assertEqual(writes[0]["data"], {
+        self.assertEqual(writes[0]["json"], {
             "zoneID": 1,
             "typeID": 2,
             "componentID": 1,
             "state": 23.5,
         })
-        self.assertEqual(writes[1]["data"]["state"], 22.0)
+        self.assertEqual(writes[1]["json"]["state"], 22.0)
 
         with self.assertRaises(AtHomeOperationError):
             await client.async_set_temperature(zones[1], whole_step_state, 22.5)
@@ -351,7 +365,7 @@ class AtHomeClientTest(unittest.IsolatedAsyncioTestCase):
         await client.async_set_mode(zones[0], state, AirMode.HEAT)
 
         writes = [
-            request["data"]
+            request["json"]
             for request in session.requests
             if request["method"] == "PUT"
         ]
@@ -419,6 +433,26 @@ class AtHomeClientTest(unittest.IsolatedAsyncioTestCase):
         await client.async_get_devices()
 
         self.assertEqual(fake_time.sleeps, [1.1])
+
+    async def test_non_json_error_identifies_safe_request_metadata(self):
+        client, _, _ = self.make_client(
+            [
+                (
+                    200,
+                    ValueError("not JSON"),
+                    {"Content-Type": "text/html; charset=utf-8"},
+                )
+            ]
+        )
+
+        with self.assertRaisesRegex(
+            AtHomeContractError,
+            r"POST /users/sign_in \(HTTP 200, content type text/html\)",
+        ) as raised:
+            await client.async_login("owner@example.invalid", "secret-password")
+
+        self.assertNotIn("owner@example.invalid", str(raised.exception))
+        self.assertNotIn("secret-password", str(raised.exception))
 
     async def test_rate_limit_honours_retry_after(self):
         client, session, fake_time = self.make_client(

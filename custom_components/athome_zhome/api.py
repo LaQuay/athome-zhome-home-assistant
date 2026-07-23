@@ -311,7 +311,7 @@ class AtHomeCloudClient:
             "POST",
             f"{API_VERSION_PATH}/system",
             params=self._authenticated_params(),
-            form_data={},
+            legacy_json_data={},
         )
         if not isinstance(payload, Mapping) or not isinstance(
             payload.get("zones"), list
@@ -381,7 +381,10 @@ class AtHomeCloudClient:
             "POST",
             f"{API_VERSION_PATH}/components",
             params=self._authenticated_params(),
-            form_data={"zoneID": authorized.zone_id, "typeID": AIR_TYPE_ID},
+            legacy_json_data={
+                "zoneID": authorized.zone_id,
+                "typeID": AIR_TYPE_ID,
+            },
         )
         self._require_authorized_zone(authorized)
         if isinstance(payload, list) and len(payload) == 1:
@@ -482,7 +485,7 @@ class AtHomeCloudClient:
             "PUT",
             f"{API_VERSION_PATH}/components",
             params=self._authenticated_params(),
-            form_data={
+            legacy_json_data={
                 "zoneID": authorized.zone_id,
                 "typeID": AIR_TYPE_ID,
                 "componentID": AIR_COMPONENT_ID,
@@ -519,7 +522,7 @@ class AtHomeCloudClient:
         *,
         params: Mapping[str, object] | None = None,
         json_data: Mapping[str, object] | None = None,
-        form_data: Mapping[str, object] | None = None,
+        legacy_json_data: Mapping[str, object] | None = None,
         allow_reauthentication: bool = True,
     ) -> Any:
         reauthenticated = False
@@ -530,7 +533,7 @@ class AtHomeCloudClient:
                     path,
                     params=params,
                     json_data=json_data,
-                    form_data=form_data,
+                    legacy_json_data=legacy_json_data,
                 )
             except AtHomeAuthenticationError:
                 if (
@@ -558,7 +561,7 @@ class AtHomeCloudClient:
         *,
         params: Mapping[str, object] | None,
         json_data: Mapping[str, object] | None,
-        form_data: Mapping[str, object] | None,
+        legacy_json_data: Mapping[str, object] | None,
     ) -> Any:
         for attempt in range(len(RATE_LIMIT_RETRY_DELAYS) + 1):
             status, _headers, payload = await self._async_single_request(
@@ -566,7 +569,7 @@ class AtHomeCloudClient:
                 path,
                 params=params,
                 json_data=json_data,
-                form_data=form_data,
+                legacy_json_data=legacy_json_data,
                 rate_limit_fallback=(
                     RATE_LIMIT_RETRY_DELAYS[attempt]
                     if attempt < len(RATE_LIMIT_RETRY_DELAYS)
@@ -588,11 +591,11 @@ class AtHomeCloudClient:
         *,
         params: Mapping[str, object] | None,
         json_data: Mapping[str, object] | None,
-        form_data: Mapping[str, object] | None,
+        legacy_json_data: Mapping[str, object] | None,
         rate_limit_fallback: float | None,
     ) -> tuple[int, Mapping[str, str], Any]:
         url = f"{self._base_url}{path}"
-        if json_data is not None and form_data is not None:
+        if json_data is not None and legacy_json_data is not None:
             raise AtHomeContractError("A request cannot contain two body encodings")
         request_kwargs: dict[str, object] = {
             "params": dict(params or {}),
@@ -605,8 +608,10 @@ class AtHomeCloudClient:
                 **request_kwargs["headers"],
                 "Content-Type": "application/json",
             }
-        elif form_data is not None:
-            request_kwargs["data"] = dict(form_data)
+        elif legacy_json_data is not None:
+            # The legacy web client sends a JSON body while declaring a form
+            # content type. Zhome depends on this exact, non-standard contract.
+            request_kwargs["json"] = dict(legacy_json_data)
             request_kwargs["headers"] = {
                 **request_kwargs["headers"],
                 "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -641,8 +646,16 @@ class AtHomeCloudClient:
                     try:
                         payload = await response.json(content_type=None)
                     except Exception as err:
+                        media_type = (
+                            headers.get("content-type", "unknown")
+                            .split(";", maxsplit=1)[0]
+                            .strip()
+                            or "unknown"
+                        )
                         raise AtHomeContractError(
-                            "At-Home returned a non-JSON response"
+                            "At-Home returned a non-JSON response for "
+                            f"{method.upper()} {path} "
+                            f"(HTTP {status}, content type {media_type})"
                         ) from err
                     return status, headers, payload
         except AtHomeError:
