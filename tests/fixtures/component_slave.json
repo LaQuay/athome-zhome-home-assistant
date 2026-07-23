@@ -1,0 +1,13 @@
+{
+  "on": 0,
+  "state": 21,
+  "roomTemp": 20.4,
+  "maxTemp": 30,
+  "minTemp": 15,
+  "modes": [1, 2, 3, 4, 5],
+  "mode": 3,
+  "master": 0,
+  "antiFreeze": 0,
+  "coldAngle": 1,
+  "heatAngle": 1
+}

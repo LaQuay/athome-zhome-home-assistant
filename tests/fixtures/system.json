@@ -1,0 +1,47 @@
+{
+  "name": "Test home",
+  "security": 1,
+  "alarms": [{"id": 99, "status": "armed"}],
+  "scenes": [{"id": 10, "name": "No procesar"}],
+  "schedules": [{"id": 11, "name": "No procesar"}],
+  "disable": {"enabled": true},
+  "zones": [
+    {
+      "zoneID": 1,
+      "name": "Half-step zone",
+      "iconID": 1,
+      "air": {"minTemp": 15, "maxTemp": 30, "modes": [1, 2, 3, 4, 5]},
+      "alarm": {"enabled": true},
+      "lights": [{"componentID": 1}]
+    },
+    {
+      "zoneID": 2,
+      "name": "Whole-step zone one",
+      "iconID": 2,
+      "air": {"minTemp": 15, "maxTemp": 30, "modes": [1, 2, 3, 4, 5]}
+    },
+    {
+      "zoneID": 3,
+      "name": "Whole-step zone two",
+      "iconID": 3,
+      "air": {"minTemp": 15, "maxTemp": 30, "modes": [1, 2, 3, 4, 5]}
+    },
+    {
+      "zoneID": 4,
+      "name": "Whole-step zone three",
+      "iconID": 4,
+      "air": {"minTemp": 15, "maxTemp": 30, "modes": [1, 2, 3, 4, 5]}
+    },
+    {
+      "zoneID": 90,
+      "name": "Restricted zone",
+      "iconID": 9,
+      "air": {"minTemp": 10, "maxTemp": 35, "modes": [1, 2, 3]},
+      "alarm": {"code": "never-read"}
+    }
+  ],
+  "settings": {
+    "date": "2030-01-01T00:00:00Z",
+    "lock": {"password": 1234}
+  }
+}

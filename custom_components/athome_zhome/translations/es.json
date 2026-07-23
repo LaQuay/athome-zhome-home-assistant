@@ -1,0 +1,49 @@
+{
+  "title": "Climatización At-Home Zhome",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Conectar con At-Home Cloud",
+        "description": "Introduce la cuenta utilizada por la aplicación web At-Home antigua.",
+        "data": {
+          "email": "Correo electrónico",
+          "password": "Contraseña",
+          "half_step_zone": "Zona con pasos de 0,5 °C",
+          "whole_step_zone_1": "Zona con pasos de 1 °C (1)",
+          "whole_step_zone_2": "Zona con pasos de 1 °C (2)",
+          "whole_step_zone_3": "Zona con pasos de 1 °C (3)"
+        }
+      },
+      "device": {
+        "title": "Seleccionar webserver",
+        "description": "Selecciona el webserver Zhome que contiene las cuatro zonas de climatización autorizadas.",
+        "data": {
+          "device_id": "Webserver"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconectar At-Home Cloud",
+        "data": {
+          "email": "Correo electrónico",
+          "password": "Contraseña"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo conectar con At-Home Cloud",
+      "incompatible_api": "La respuesta de At-Home no es compatible",
+      "invalid_auth": "Correo electrónico o contraseña incorrectos",
+      "invalid_device": "Webserver no válido",
+      "invalid_zones": "Introduce cuatro nombres de zona distintos con los pasos de temperatura configurados",
+      "rate_limited": "At-Home está limitando las peticiones; inténtalo más tarde",
+      "zones_not_found": "No se encontraron exactamente una vez las cuatro zonas HVAC autorizadas"
+    },
+    "abort": {
+      "already_configured": "Este webserver At-Home ya está configurado",
+      "cannot_connect": "No se pudo conectar con At-Home Cloud",
+      "incompatible_api": "La respuesta de At-Home no es compatible",
+      "rate_limited": "At-Home está limitando las peticiones; inténtalo más tarde",
+      "reauth_successful": "Credenciales de At-Home actualizadas"
+    }
+  }
+}
